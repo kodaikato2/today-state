@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今日のステイト</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --text: #252525;
+      --muted: #6b6b6b;
+      --accent: #2f6f5e;
+      --accent-light: #e0eee9;
+      --danger: #b94a48;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background: linear-gradient(160deg, #f6f3ee, #e8f0ed);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .app { max-width: 880px; margin: 0 auto; }
+    header { margin-bottom: 24px; }
+    h1 { font-size: 32px; margin: 0 0 8px; letter-spacing: .04em; }
+    .subtitle { color: var(--muted); margin: 0; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card {
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(8px);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0,0,0,.08);
+      border: 1px solid rgba(255,255,255,.7);
+    }
+    label { display: block; font-weight: 700; margin: 16px 0 8px; }
+    input[type="range"] { width: 100%; }
+    input[type="text"], textarea, select {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 16px;
+      background: white;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .range-row { display: flex; align-items: center; gap: 12px; }
+    .score {
+      min-width: 44px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-light);
+      border-radius: 999px;
+      padding: 6px 10px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .primary { background: var(--accent); color: white; width: 100%; margin-top: 18px; }
+    .secondary { background: var(--accent-light); color: var(--accent); }
+    .danger { background: #f6dfdd; color: var(--danger); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .today-box {
+      background: var(--accent-light);
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .big { font-size: 38px; font-weight: 900; color: var(--accent); }
+    .muted { color: var(--muted); }
+    .history { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; max-height: 480px; overflow: auto; }
+    .entry { border: 1px solid #eee; border-radius: 16px; padding: 14px; background: #fff; }
+    .entry-date { font-weight: 900; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .chip { background: #f1f1f1; border-radius: 999px; padding: 5px 10px; font-size: 14px; }
+    .quote { font-size: 18px; line-height: 1.7; }
+    @media (max-width: 760px) {
+      body { padding: 16px; }
+      .grid { grid-template-columns: 1fr; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>今日のステイト</h1>
+      <p class="subtitle">まずは、カラダから。いまの自分を1分で記録する。</p>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>今日の記録</h2>
+        <label>体調</label>
+        <div class="range-row"><input id="bodyScore" type="range" min="1" max="10" value="5"><span id="bodyValue" class="score">5</span></div>
+
+        <label>エネルギー</label>
+        <div class="range-row"><input id="energyScore" type="range" min="1" max="10" value="5"><span id="energyValue" class="score">5</span></div>
+
+        <label>今の感情</label>
+        <select id="emotion">
+          <option>穏やか</option>
+          <option>ワクワク</option>
+          <option>集中</option>
+          <option>疲れている</option>
+          <option>不安</option>
+          <option>イライラ</option>
+          <option>感謝</option>
+          <option>無感覚</option>
+        </select>
+
+        <label>今日のタパス（小さな挑戦）</label>
+        <input id="challenge" type="text" placeholder="例：5分だけ散歩する / 苦手な連絡を1本する" />
+
+        <label>ひとことメモ</label>
+        <textarea id="memo" placeholder="今の自分に気づいたこと"></textarea>
+
+        <button class="primary" onclick="saveEntry()">今日のステイトを保存</button>
+      </div>
+
+      <div class="card">
+        <h2>今の状態</h2>
+        <div class="today-box">
+          <div class="muted">ステイト平均</div>
+          <div id="avgScore" class="big">5.0</div>
+          <p id="stateMessage" class="quote">いまの自分を見ているだけで、もう一歩目。</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="exportData()">データを書き出す</button>
+          <button class="secondary" onclick="importData()">読み込む</button>
+          <button class="danger" onclick="clearData()">全削除</button>
+        </div>
+        <input id="fileInput" type="file" accept="application/json" style="display:none" onchange="handleImport(event)">
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:18px;">
+      <h2>履歴</h2>
+      <div id="insight" class="today-box muted">まだ記録がありません。</div>
+      <div id="history" class="history"></div>
+    </section>
+  </main>
+
+  <script>
+    const bodyScore = document.getElementById('bodyScore');
+    const energyScore = document.getElementById('energyScore');
+    const bodyValue = document.getElementById('bodyValue');
+    const energyValue = document.getElementById('energyValue');
+    const avgScore = document.getElementById('avgScore');
+    const stateMessage = document.getElementById('stateMessage');
+
+    function todayKey() {
+      return new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+
+    function getEntries() {
+      return JSON.parse(localStorage.getItem('stateEntries') || '[]');
+    }
+
+    function setEntries(entries) {
+      localStorage.setItem('stateEntries', JSON.stringify(entries));
+    }
+
+    function updateLiveScore() {
+      bodyValue.textContent = bodyScore.value;
+      energyValue.textContent = energyScore.value;
+      const avg = ((Number(bodyScore.value) + Number(energyScore.value)) / 2).toFixed(1);
+      avgScore.textContent = avg;
+      const n = Number(avg);
+      if (n >= 8) stateMessage.textContent = '生命力がかなり高い日。今日の挑戦を少し大きくしてもよさそう。';
+      else if (n >= 6) stateMessage.textContent = 'いい流れ。小さく動けば、さらにステイトが上がりそう。';
+      else if (n >= 4) stateMessage.textContent = 'まずは、カラダから。深呼吸・散歩・水分補給をひとつだけ。';
+      else stateMessage.textContent = '今日は回復優先。挑戦は「休むこと」でもいい。';
+    }
+
+    function saveEntry() {
+      const entry = {
+        date: todayKey(),
+        body: Number(bodyScore.value),
+        energy: Number(energyScore.value),
+        emotion: document.getElementById('emotion').value,
+        challenge: document.getElementById('challenge').value.trim(),
+        memo: document.getElementById('memo').value.trim(),
+        createdAt: new Date().toISOString()
+      };
+      let entries = getEntries();
+      entries = entries.filter(e => e.date !== entry.date);
+      entries.unshift(entry);
+      setEntries(entries);
+      render();
+    }
+
+    function render() {
+      updateLiveScore();
+      const entries = getEntries();
+      const history = document.getElementById('history');
+      const insight = document.getElementById('insight');
+      history.innerHTML = '';
+      if (entries.length === 0) {
+        insight.textContent = 'まだ記録がありません。';
+        return;
+      }
+      const avgEnergy = (entries.reduce((sum, e) => sum + e.energy, 0) / entries.length).toFixed(1);
+      const avgBody = (entries.reduce((sum, e) => sum + e.body, 0) / entries.length).toFixed(1);
+      const best = entries.reduce((a, b) => ((a.body + a.energy) > (b.body + b.energy) ? a : b));
+      insight.innerHTML = `記録数：${entries.length}日 ／ 平均体調：${avgBody} ／ 平均エネルギー：${avgEnergy}<br>一番ステイトが高かった日：${best.date}（${best.emotion}）`;
+
+      entries.forEach(e => {
+        const div = document.createElement('div');
+        div.className = 'entry';
+        div.innerHTML = `
+          <div class="entry-date">${e.date}</div>
+          <div class="chips">
+            <span class="chip">体調 ${e.body}</span>
+            <span class="chip">エネルギー ${e.energy}</span>
+            <span class="chip">${e.emotion}</span>
+          </div>
+          <div><strong>タパス：</strong>${e.challenge || '未記入'}</div>
+          <div class="muted">${e.memo || ''}</div>
+        `;
+        history.appendChild(div);
+      });
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(getEntries(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'state-entries.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importData() {
+      document.getElementById('fileInput').click();
+    }
+
+    function handleImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!Array.isArray(data)) throw new Error();
+          setEntries(data);
+          render();
+        } catch {
+          alert('読み込みに失敗しました。JSONファイルを確認してください。');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearData() {
+      if (confirm('すべての記録を削除しますか？')) {
+        localStorage.removeItem('stateEntries');
+        render();
+      }
+    }
+
+    bodyScore.addEventListener('input', updateLiveScore);
+    energyScore.addEventListener('input', updateLiveScore);
+    render();
+  </script>
+</body>
+</html>
